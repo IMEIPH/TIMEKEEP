@@ -26,7 +26,6 @@
     .btn-4:hover { background: #115e59; }
     .status { font-size: 12px; color: #065f46; font-weight: 600; margin-left: 4px; }
 
-    /* Virtual Excel Grid */
     .sheet-viewport {
       background: #fff;
       border: 1px solid #9ca3af;
@@ -82,8 +81,8 @@
 
   <div class="grid-2">
     <div class="card">
-      <label>1. First Sheet Link ("SEND OFF DATA" Tab → F1:AA Values Only)</label>
-      <small>Fetches plain values (ignores array formulas) from SEND OFF DATA into Columns F–AA of the 30,019-row sheet.</small>
+      <label>1. First Sheet Link ("SEND OFF DATA" Tab → A1:AA Values Only)</label>
+      <small>Fetches plain values (ignores array formulas) for all A1:AA into the 30,019-row sheet.</small>
       <input type="text" id="link1" placeholder="https://docs.google.com/spreadsheets/d/.../edit..." />
     </div>
 
@@ -95,7 +94,7 @@
   </div>
 
   <div class="toolbar">
-    <button class="btn-1" onclick="fetchFirstLink()">1. Fetch Link 1 (F1:AA Values)</button>
+    <button class="btn-1" onclick="fetchFirstLink()">1. Fetch Link 1 (A1:AA Values)</button>
     <button class="btn-2" onclick="fetchSecondAndMatch()">2. Fetch Link 2 &amp; Match (Plot B4:D)</button>
     <button class="btn-3" onclick="copyRangeB4toH()">3. Copy B4:H (Values)</button>
     <button class="btn-4" onclick="copyRangeL4toAA()">4. Copy L4:AA (Values)</button>
@@ -114,7 +113,6 @@
     const TOTAL_COLS = 27; // A (0) through AA (26)
     const ROW_HEIGHT = 26;
 
-    // 2D Array: 30,019 rows x 27 columns (A=0 ... F=5 ... H=7 ... L=11 ... AA=26)
     let gridData = Array.from({ length: TOTAL_ROWS }, () => new Array(TOTAL_COLS).fill(''));
 
     function colIndexToLetter(idx) {
@@ -143,7 +141,6 @@
         .replace(/>/g, '&gt;');
     }
 
-    // Virtual renderer for smooth scrolling across all 30,019 rows
     function renderVisibleRows() {
       const viewport = document.getElementById('viewport');
       const tbody = document.getElementById('tableBody');
@@ -167,8 +164,8 @@
         html += `<tr><td class="row-num">${r + 1}</td>`;
         for (let c = 0; c < TOTAL_COLS; c++) {
           let cls = '';
-          if (r >= 3 && c >= 1 && c <= 3) cls = ' class="col-highlight-bd"'; // B4:D
-          else if (r >= 3 && c === 5) cls = ' class="col-highlight-f"';      // F4:F
+          if (r >= 3 && c >= 1 && c <= 3) cls = ' class="col-highlight-bd"';
+          else if (r >= 3 && c === 5) cls = ' class="col-highlight-f"';
           html += `<td${cls} title="${escapeHtml(rowArr[c])}">${escapeHtml(rowArr[c])}</td>`;
         }
         html += '</tr>';
@@ -258,7 +255,7 @@
       return parseCSV(text);
     }
 
-    // BUTTON 1: Fetch F1:AA values only from Link 1 ("SEND OFF DATA" tab) into 30,019 x A:AA grid
+    // BUTTON 1: Fetch all A1:AA values from Link 1 ("SEND OFF DATA" tab) into 30,019 x A:AA grid
     async function fetchFirstLink() {
       const s1 = parseSheetUrl(document.getElementById('link1').value);
       if (!s1.sheetId) {
@@ -266,29 +263,27 @@
         return;
       }
 
-      setStatus('Fetching F1:AA values from Link 1 ("SEND OFF DATA" tab)...');
+      setStatus('Fetching A1:AA values from Link 1 ("SEND OFF DATA" tab)...');
       try {
-        const rows = await fetchValuesCSV(s1.sheetId, 'F1:AA', null, 'SEND OFF DATA');
-        // Reset grid to 30,019 rows x 27 cols
+        const rows = await fetchValuesCSV(s1.sheetId, 'A1:AA', null, 'SEND OFF DATA');
         gridData = Array.from({ length: TOTAL_ROWS }, () => new Array(TOTAL_COLS).fill(''));
 
         const limit = Math.min(rows.length, TOTAL_ROWS);
         for (let r = 0; r < limit; r++) {
           const src = rows[r] || [];
-          // F is column index 5, AA is column index 26 (22 columns total)
-          for (let c = 0; c < 22; c++) {
-            gridData[r][5 + c] = String(src[c] ?? '').trim();
+          for (let c = 0; c < TOTAL_COLS; c++) {
+            gridData[r][c] = String(src[c] ?? '').trim();
           }
         }
 
         renderVisibleRows();
-        setStatus(`Loaded ${limit} rows from "SEND OFF DATA" (F1:AA) into the 30,019-row sheet (Columns F–AA).`);
+        setStatus(`Loaded ${limit} rows (A1:AA) from "SEND OFF DATA" into the 30,019-row sheet.`);
       } catch (err) {
         setStatus(`Link 1 Error: ${err.message}`);
       }
     }
 
-    // BUTTON 2: Fetch A1:A & D1:F (including A2:A & D2:F) values from Link 2, match F4:F, plot into B4:D
+    // BUTTON 2: Fetch A1:A & D1:F values from Link 2 ("MASTERLIST"), match F4:F, and plot into B4:D
     async function fetchSecondAndMatch() {
       const s2 = parseSheetUrl(document.getElementById('link2').value);
       if (!s2.sheetId) {
@@ -300,88 +295,31 @@
       try {
         const rows = await fetchValuesCSV(s2.sheetId, 'A1:F', null, 'MASTERLIST');
 
-        // Build lookup map from A1:A -> [D, E, F]
         const masterMap = new Map();
         for (let r = 0; r < rows.length; r++) {
           const src = rows[r] || [];
-          const key = normalizeKey(src[0]); // Column A
+          const key = normalizeKey(src[0]);
           if (key) {
             masterMap.set(key, [
-              String(src[3] ?? '').trim(), // Column D
-              String(src[4] ?? '').trim(), // Column E
-              String(src[5] ?? '').trim()  // Column F
+              String(src[3] ?? '').trim(),
+              String(src[4] ?? '').trim(),
+              String(src[5] ?? '').trim()
             ]);
           }
         }
 
         let matchedCount = 0;
-        // Scan F4:F (row index 3 to TOTAL_ROWS - 1, col index 5) and plot into B4:D (col indices 1, 2, 3)
+        let nonEmptyF4Count = 0;
+
         for (let r = 3; r < TOTAL_ROWS; r++) {
-          const fVal = gridData[r][5]; // Column F
+          const fVal = gridData[r][5];
           const normKey = normalizeKey(fVal);
+          if (normKey) nonEmptyF4Count++;
+
           if (normKey && masterMap.has(normKey)) {
             const vals = masterMap.get(normKey);
-            gridData[r][1] = vals[0]; // B
-            gridData[r][2] = vals[1]; // C
-            gridData[r][3] = vals[2]; // D
+            gridData[r][1] = vals[0];
+            gridData[r][2] = vals[1];
+            gridData[r][3] = vals[2];
             matchedCount++;
           } else {
-            gridData[r][1] = '';
-            gridData[r][2] = '';
-            gridData[r][3] = '';
-          }
-        }
-
-        renderVisibleRows();
-        setStatus(`Matched ${matchedCount} rows! Plotted D:F into B4:D.`);
-      } catch (err) {
-        setStatus(`Link 2 Error: ${err.message}`);
-      }
-    }
-
-    // Find last non-empty row from row 4 (index 3) onward so we don't copy thousands of trailing empty rows
-    function getLastPopulatedRowIndex() {
-      for (let r = TOTAL_ROWS - 1; r >= 3; r--) {
-        for (let c = 0; c < TOTAL_COLS; c++) {
-          if (gridData[r][c] !== '') return r;
-        }
-      }
-      return 3;
-    }
-
-    // BUTTON 3: Copy B4:H as plain values
-    function copyRangeB4toH() {
-      const lastRow = getLastPopulatedRowIndex();
-      const lines = [];
-      // B is col 1, H is col 7
-      for (let r = 3; r <= lastRow; r++) {
-        lines.push(gridData[r].slice(1, 8).join('\t'));
-      }
-      navigator.clipboard.writeText(lines.join('\n')).then(() => {
-        setStatus(`Copied B4:H (${lines.length} rows) as plain values! Ready to paste into Excel.`);
-      });
-    }
-
-    // BUTTON 4: Copy L4:AA as plain values
-    function copyRangeL4toAA() {
-      const lastRow = getLastPopulatedRowIndex();
-      const lines = [];
-      // L is col 11, AA is col 26 (slice end 27)
-      for (let r = 3; r <= lastRow; r++) {
-        lines.push(gridData[r].slice(11, 27).join('\t'));
-      }
-      navigator.clipboard.writeText(lines.join('\n')).then(() => {
-        setStatus(`Copied L4:AA (${lines.length} rows) as plain values! Ready to paste into Excel.`);
-      });
-    }
-
-    function setStatus(msg) {
-      document.getElementById('statusMsg').textContent = msg;
-    }
-
-    initHeaders();
-    renderVisibleRows();
-    document.getElementById('viewport').addEventListener('scroll', renderVisibleRows);
-  </script>
-</body>
-</html>
