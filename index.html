@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Timekeeping 30,019-Row Grid & Masterlist Matcher</title>
+  <title>Timekeeping 30,019-Row Grid &amp; Masterlist Matcher</title>
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { margin: 0; padding: 16px; background: #f4f6f8; color: #1f2937; }
@@ -144,6 +144,8 @@
     function renderVisibleRows() {
       const viewport = document.getElementById('viewport');
       const tbody = document.getElementById('tableBody');
+      if (!viewport || !tbody) return;
+
       const scrollTop = viewport.scrollTop;
       const viewHeight = viewport.clientHeight || 600;
 
@@ -255,7 +257,6 @@
       return parseCSV(text);
     }
 
-    // BUTTON 1: Fetch all A1:AA values from Link 1 ("SEND OFF DATA" tab) into 30,019 x A:AA grid
     async function fetchFirstLink() {
       const s1 = parseSheetUrl(document.getElementById('link1').value);
       if (!s1.sheetId) {
@@ -283,7 +284,6 @@
       }
     }
 
-    // BUTTON 2: Fetch A1:A & D1:F values from Link 2 ("MASTERLIST"), match F4:F, and plot into B4:D
     async function fetchSecondAndMatch() {
       const s2 = parseSheetUrl(document.getElementById('link2').value);
       if (!s2.sheetId) {
@@ -309,17 +309,4 @@
         }
 
         let matchedCount = 0;
-        let nonEmptyF4Count = 0;
-
-        for (let r = 3; r < TOTAL_ROWS; r++) {
-          const fVal = gridData[r][5];
-          const normKey = normalizeKey(fVal);
-          if (normKey) nonEmptyF4Count++;
-
-          if (normKey && masterMap.has(normKey)) {
-            const vals = masterMap.get(normKey);
-            gridData[r][1] = vals[0];
-            gridData[r][2] = vals[1];
-            gridData[r][3] = vals[2];
-            matchedCount++;
-          } else {
+        let nonEmptyF4Count =
