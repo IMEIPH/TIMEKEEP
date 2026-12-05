@@ -3,66 +3,183 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>2-Link Sheet Merger & Matcher</title>
+  <title>Timekeeping 30,019-Row Grid & Masterlist Matcher</title>
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; padding: 20px; background: #f4f6f8; color: #1f2937; }
-    h1 { font-size: 20px; margin: 0 0 12px; }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
-    .card { background: #fff; border: 1px solid #d1d5db; border-radius: 8px; padding: 14px; }
-    label { display: block; font-weight: 600; font-size: 13px; margin-bottom: 6px; }
-    small { display: block; color: #6b7280; margin-bottom: 8px; font-size: 12px; }
-    input[type="text"] { width: 100%; padding: 9px 10px; font-size: 13px; border: 1px solid #cbd5e1; border-radius: 5px; font-family: monospace; }
-    .toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
-    button { background: #107c41; color: #fff; border: none; padding: 9px 16px; border-radius: 5px; font-weight: 600; cursor: pointer; font-size: 13px; }
-    button:hover { background: #0c6333; }
-    button.primary { background: #2563eb; }
-    button.primary:hover { background: #1d4ed8; }
-    .status { font-size: 13px; color: #065f46; font-weight: 500; }
-    .table-wrap { background: #fff; border: 1px solid #9ca3af; overflow: auto; max-height: 62vh; }
-    table { border-collapse: collapse; width: 100%; font-size: 12px; white-space: nowrap; }
-    th, td { border: 1px solid #d1d5db; padding: 6px 10px; text-align: left; }
-    th { background: #e5e7eb; position: sticky; top: 0; font-weight: 600; color: #111827; z-index: 1; }
-    tr:nth-child(even) td { background: #f9fafb; }
-    tr:hover td { background: #ecfdf5; }
-    .row-num { background: #f3f4f6 !important; color: #6b7280; text-align: center; width: 42px; user-select: none; }
+    body { margin: 0; padding: 16px; background: #f4f6f8; color: #1f2937; }
+    h1 { font-size: 19px; margin: 0 0 12px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+    .card { background: #fff; border: 1px solid #d1d5db; border-radius: 8px; padding: 12px; }
+    label { display: block; font-weight: 600; font-size: 13px; margin-bottom: 4px; }
+    small { display: block; color: #6b7280; margin-bottom: 6px; font-size: 11px; }
+    input[type="text"] { width: 100%; padding: 8px 10px; font-size: 12px; border: 1px solid #cbd5e1; border-radius: 5px; font-family: monospace; }
+    .toolbar { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
+    button { border: none; padding: 9px 14px; border-radius: 5px; font-weight: 600; cursor: pointer; font-size: 12px; color: #fff; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-1 { background: #2563eb; }
+    .btn-1:hover { background: #1d4ed8; }
+    .btn-2 { background: #7c3aed; }
+    .btn-2:hover { background: #6d28d9; }
+    .btn-3 { background: #107c41; }
+    .btn-3:hover { background: #0c6333; }
+    .btn-4 { background: #0f766e; }
+    .btn-4:hover { background: #115e59; }
+    .status { font-size: 12px; color: #065f46; font-weight: 600; margin-left: 4px; }
+
+    /* Virtual Excel Grid */
+    .sheet-viewport {
+      background: #fff;
+      border: 1px solid #9ca3af;
+      height: 64vh;
+      overflow: auto;
+      position: relative;
+    }
+    table {
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: 12px;
+      width: max-content;
+    }
+    th, td {
+      border: 1px solid #d1d5db;
+      padding: 4px 8px;
+      height: 26px;
+      width: 115px;
+      max-width: 115px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      text-align: left;
+    }
+    th {
+      background: #e5e7eb;
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      font-weight: 600;
+      color: #111827;
+      text-align: center;
+    }
+    th.row-num, td.row-num {
+      width: 56px;
+      max-width: 56px;
+      background: #f3f4f6;
+      color: #6b7280;
+      text-align: center;
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      user-select: none;
+    }
+    th.row-num { z-index: 4; }
+    .col-highlight-bd { background-color: #eff6ff; }
+    .col-highlight-f { background-color: #fefce8; }
   </style>
 </head>
 <body>
 
-  <h1>2-Link Sheet Merger & Excel Grid</h1>
+  <h1>Timekeeping 30,019-Row Grid &amp; Masterlist Matcher (A–AA)</h1>
 
   <div class="grid-2">
     <div class="card">
-      <label>1. First Sheet Link (Extracts Values in F1:AA; Matches F4:F)</label>
-      <small>Array formulas are automatically converted to plain values. Shared as "Anyone with the link can view".</small>
-      <input type="text" id="link1" placeholder="https://docs.google.com/spreadsheets/d/.../edit?gid=..." />
+      <label>1. First Sheet Link ("SEND OFF DATA" Tab → F1:AA Values Only)</label>
+      <small>Fetches plain values (ignores array formulas) from SEND OFF DATA into Columns F–AA of the 30,019-row sheet.</small>
+      <input type="text" id="link1" placeholder="https://docs.google.com/spreadsheets/d/.../edit..." />
     </div>
 
     <div class="card">
-      <label>2. Second Sheet Link (MASTERLIST Tab: A1:A & D1:F)</label>
-      <small>Matches Col A (ignoring "-") against First Sheet F4:F, and plots D1:F into B4:D.</small>
+      <label>2. Second Sheet Link (MASTERLIST Tab: A1:A &amp; D1:F Values Only)</label>
+      <small>Matches F4:F against A1:A (1234-56 = 123456) and plots D:F into B4:D.</small>
       <input type="text" id="link2" placeholder="https://docs.google.com/spreadsheets/d/.../edit..." />
     </div>
   </div>
 
   <div class="toolbar">
-    <button class="primary" onclick="mergeAndMatch()">Merge & Match</button>
-    <button onclick="copyAllValues()">Copy Full Grid as Values (B1...)</button>
-    <button onclick="copyB4ToD()">Copy B4:D Only as Values</button>
-    <span class="status" id="statusMsg"></span>
+    <button class="btn-1" onclick="fetchFirstLink()">1. Fetch Link 1 (F1:AA Values)</button>
+    <button class="btn-2" onclick="fetchSecondAndMatch()">2. Fetch Link 2 &amp; Match (Plot B4:D)</button>
+    <button class="btn-3" onclick="copyRangeB4toH()">3. Copy B4:H (Values)</button>
+    <button class="btn-4" onclick="copyRangeL4toAA()">4. Copy L4:AA (Values)</button>
+    <span class="status" id="statusMsg">Ready (30,019 rows × Columns A–AA prepared).</span>
   </div>
 
-  <div class="table-wrap">
+  <div class="sheet-viewport" id="viewport">
     <table id="excelTable">
-      <thead><tr><th>#</th><th>Merged Output Will Appear Here</th></tr></thead>
-      <tbody></tbody>
+      <thead id="tableHead"></thead>
+      <tbody id="tableBody"></tbody>
     </table>
   </div>
 
   <script>
-    let fullGridRows = [];
-    let b4ToDRows = [];
+    const TOTAL_ROWS = 30019;
+    const TOTAL_COLS = 27; // A (0) through AA (26)
+    const ROW_HEIGHT = 26;
+
+    // 2D Array: 30,019 rows x 27 columns (A=0 ... F=5 ... H=7 ... L=11 ... AA=26)
+    let gridData = Array.from({ length: TOTAL_ROWS }, () => new Array(TOTAL_COLS).fill(''));
+
+    function colIndexToLetter(idx) {
+      let letter = '';
+      while (idx >= 0) {
+        letter = String.fromCharCode((idx % 26) + 65) + letter;
+        idx = Math.floor(idx / 26) - 1;
+      }
+      return letter;
+    }
+
+    function initHeaders() {
+      const thead = document.getElementById('tableHead');
+      let html = '<tr><th class="row-num">#</th>';
+      for (let c = 0; c < TOTAL_COLS; c++) {
+        html += `<th>${colIndexToLetter(c)}</th>`;
+      }
+      html += '</tr>';
+      thead.innerHTML = html;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    // Virtual renderer for smooth scrolling across all 30,019 rows
+    function renderVisibleRows() {
+      const viewport = document.getElementById('viewport');
+      const tbody = document.getElementById('tableBody');
+      const scrollTop = viewport.scrollTop;
+      const viewHeight = viewport.clientHeight || 600;
+
+      const buffer = 15;
+      const startRow = Math.max(0, Math.floor(scrollTop / ROW_HEIGHT) - buffer);
+      const endRow = Math.min(TOTAL_ROWS, Math.ceil((scrollTop + viewHeight) / ROW_HEIGHT) + buffer);
+
+      const topPad = startRow * ROW_HEIGHT;
+      const bottomPad = (TOTAL_ROWS - endRow) * ROW_HEIGHT;
+
+      let html = '';
+      if (topPad > 0) {
+        html += `<tr style="height:${topPad}px;"><td colspan="${TOTAL_COLS + 1}" style="border:none;padding:0;"></td></tr>`;
+      }
+
+      for (let r = startRow; r < endRow; r++) {
+        const rowArr = gridData[r];
+        html += `<tr><td class="row-num">${r + 1}</td>`;
+        for (let c = 0; c < TOTAL_COLS; c++) {
+          let cls = '';
+          if (r >= 3 && c >= 1 && c <= 3) cls = ' class="col-highlight-bd"'; // B4:D
+          else if (r >= 3 && c === 5) cls = ' class="col-highlight-f"';      // F4:F
+          html += `<td${cls} title="${escapeHtml(rowArr[c])}">${escapeHtml(rowArr[c])}</td>`;
+        }
+        html += '</tr>';
+      }
+
+      if (bottomPad > 0) {
+        html += `<tr style="height:${bottomPad}px;"><td colspan="${TOTAL_COLS + 1}" style="border:none;padding:0;"></td></tr>`;
+      }
+
+      tbody.innerHTML = html;
+    }
 
     function parseSheetUrl(rawUrl) {
       const trimmed = (rawUrl || '').trim();
@@ -125,146 +242,146 @@
       return rows;
     }
 
-    async function fetchSheetValues(sheetId, range, gid = null, sheetName = null) {
+    async function fetchValuesCSV(sheetId, range, gid = null, sheetName = null) {
       let url = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&range=${encodeURIComponent(range)}`;
       if (sheetName) {
         url += `&sheet=${encodeURIComponent(sheetName)}`;
       } else if (gid) {
         url += `&gid=${encodeURIComponent(gid)}`;
       }
-
       const res = await fetch(url);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const text = await res.text();
       if (text.includes('<!DOCTYPE html>') || text.includes('accounts.google.com')) {
-        throw new Error('Sheet is private or not shared as "Anyone with the link can view".');
+        throw new Error('Sheet is not shared as "Anyone with the link can view".');
       }
       return parseCSV(text);
     }
 
-    async function mergeAndMatch() {
+    // BUTTON 1: Fetch F1:AA values only from Link 1 ("SEND OFF DATA" tab) into 30,019 x A:AA grid
+    async function fetchFirstLink() {
       const s1 = parseSheetUrl(document.getElementById('link1').value);
-      const s2 = parseSheetUrl(document.getElementById('link2').value);
-
-      if (!s1.sheetId || !s2.sheetId) {
-        setStatus('Please paste valid Google Sheets links in both boxes.');
+      if (!s1.sheetId) {
+        setStatus('Please paste a valid Link 1 URL first.');
         return;
       }
 
-      setStatus('Fetching values from both links...');
-
+      setStatus('Fetching F1:AA values from Link 1 ("SEND OFF DATA" tab)...');
       try {
-        // 1. Fetch F1:AA from first link (values only)
-        const raw1 = await fetchSheetValues(s1.sheetId, 'F1:AA', s1.gid, null);
+        const rows = await fetchValuesCSV(s1.sheetId, 'F1:AA', null, 'SEND OFF DATA');
+        // Reset grid to 30,019 rows x 27 cols
+        gridData = Array.from({ length: TOTAL_ROWS }, () => new Array(TOTAL_COLS).fill(''));
 
-        // 2. Fetch A1:F from MASTERLIST tab of second link (gives A1:A at index 0 and D1:F at indices 3, 4, 5)
-        const raw2 = await fetchSheetValues(s2.sheetId, 'A1:F', null, 'MASTERLIST');
-
-        // Build lookup map from Second Link: A1:A -> [D, E, F]
-        const masterMap = new Map();
-        raw2.forEach(r => {
-          const key = normalizeKey(r[0]);
-          if (key) {
-            masterMap.set(key, [
-              String(r[3] ?? '').trim(),
-              String(r[4] ?? '').trim(),
-              String(r[5] ?? '').trim()
-            ]);
-          }
-        });
-
-        // Normalize first sheet rows to 22 columns (F through AA)
-        const totalRows = Math.max(raw1.length, 4);
-        fullGridRows = [];
-        b4ToDRows = [];
-
-        for (let rIdx = 0; rIdx < totalRows; rIdx++) {
-          const srcRow = raw1[rIdx] || [];
-          const fToAa = Array.from({ length: 22 }, (_, cIdx) => String(srcRow[cIdx] ?? '').trim());
-
-          // Row index 3 is Row 4 in the sheet (F4:F -> index 0 of fToAa; plotted into B4:D)
-          if (rIdx >= 3) {
-            const lookupVal = fToAa[0]; // Column F of first sheet
-            const normKey = normalizeKey(lookupVal);
-            const matched = normKey ? (masterMap.get(normKey) || ['', '', '']) : ['', '', ''];
-            b4ToDRows.push(matched);
-            fullGridRows.push([...matched, ...fToAa]);
-          } else {
-            // Rows 1-3 (above B4:D): keep B1:D3 blank, keep F1:AA values in place
-            fullGridRows.push(['', '', '', ...fToAa]);
+        const limit = Math.min(rows.length, TOTAL_ROWS);
+        for (let r = 0; r < limit; r++) {
+          const src = rows[r] || [];
+          // F is column index 5, AA is column index 26 (22 columns total)
+          for (let c = 0; c < 22; c++) {
+            gridData[r][5 + c] = String(src[c] ?? '').trim();
           }
         }
 
-        renderExcelGrid(fullGridRows);
-        setStatus(`Done! Matched ${b4ToDRows.length} rows starting at B4:D.`);
+        renderVisibleRows();
+        setStatus(`Loaded ${limit} rows from "SEND OFF DATA" (F1:AA) into the 30,019-row sheet (Columns F–AA).`);
       } catch (err) {
-        setStatus(`Error: ${err.message}`);
+        setStatus(`Link 1 Error: ${err.message}`);
       }
     }
 
-    function renderExcelGrid(rows) {
-      const table = document.getElementById('excelTable');
-      if (!rows.length) return;
-
-      // Columns start at B (index 1 -> B, C, D, then E? Wait: index 0..2 are B, C, D; index 3..24 are F..AA)
-      const headers = ['B', 'C', 'D'];
-      for (let i = 0; i < 22; i++) {
-        headers.push(colIndexToLetter(i + 5)); // 5 = F through 26 = AA
+    // BUTTON 2: Fetch A1:A & D1:F (including A2:A & D2:F) values from Link 2, match F4:F, plot into B4:D
+    async function fetchSecondAndMatch() {
+      const s2 = parseSheetUrl(document.getElementById('link2').value);
+      if (!s2.sheetId) {
+        setStatus('Please paste a valid Link 2 URL first.');
+        return;
       }
 
-      let thead = '<tr><th class="row-num">#</th>';
-      headers.forEach(h => {
-        thead += `<th>${h}</th>`;
-      });
-      thead += '</tr>';
+      setStatus('Fetching MASTERLIST values from Link 2 and matching F4:F...');
+      try {
+        const rows = await fetchValuesCSV(s2.sheetId, 'A1:F', null, 'MASTERLIST');
 
-      let tbody = '';
-      rows.forEach((row, idx) => {
-        tbody += `<tr><td class="row-num">${idx + 1}</td>`;
-        row.forEach(cell => {
-          tbody += `<td>${escapeHtml(cell)}</td>`;
-        });
-        tbody += '</tr>';
-      });
+        // Build lookup map from A1:A -> [D, E, F]
+        const masterMap = new Map();
+        for (let r = 0; r < rows.length; r++) {
+          const src = rows[r] || [];
+          const key = normalizeKey(src[0]); // Column A
+          if (key) {
+            masterMap.set(key, [
+              String(src[3] ?? '').trim(), // Column D
+              String(src[4] ?? '').trim(), // Column E
+              String(src[5] ?? '').trim()  // Column F
+            ]);
+          }
+        }
 
-      table.innerHTML = `<thead>${thead}</thead><tbody>${tbody}</tbody>`;
-    }
+        let matchedCount = 0;
+        // Scan F4:F (row index 3 to TOTAL_ROWS - 1, col index 5) and plot into B4:D (col indices 1, 2, 3)
+        for (let r = 3; r < TOTAL_ROWS; r++) {
+          const fVal = gridData[r][5]; // Column F
+          const normKey = normalizeKey(fVal);
+          if (normKey && masterMap.has(normKey)) {
+            const vals = masterMap.get(normKey);
+            gridData[r][1] = vals[0]; // B
+            gridData[r][2] = vals[1]; // C
+            gridData[r][3] = vals[2]; // D
+            matchedCount++;
+          } else {
+            gridData[r][1] = '';
+            gridData[r][2] = '';
+            gridData[r][3] = '';
+          }
+        }
 
-    function colIndexToLetter(idx) {
-      let letter = '';
-      while (idx >= 0) {
-        letter = String.fromCharCode((idx % 26) + 65) + letter;
-        idx = Math.floor(idx / 26) - 1;
+        renderVisibleRows();
+        setStatus(`Matched ${matchedCount} rows! Plotted D:F into B4:D.`);
+      } catch (err) {
+        setStatus(`Link 2 Error: ${err.message}`);
       }
-      return letter;
     }
 
-    function copyAllValues() {
-      if (!fullGridRows.length) return setStatus('Click "Merge & Match" first.');
-      const tsv = fullGridRows.map(r => r.join('\t')).join('\n');
-      navigator.clipboard.writeText(tsv).then(() => {
-        setStatus('Copied full table as values! Paste starting at B1.');
+    // Find last non-empty row from row 4 (index 3) onward so we don't copy thousands of trailing empty rows
+    function getLastPopulatedRowIndex() {
+      for (let r = TOTAL_ROWS - 1; r >= 3; r--) {
+        for (let c = 0; c < TOTAL_COLS; c++) {
+          if (gridData[r][c] !== '') return r;
+        }
+      }
+      return 3;
+    }
+
+    // BUTTON 3: Copy B4:H as plain values
+    function copyRangeB4toH() {
+      const lastRow = getLastPopulatedRowIndex();
+      const lines = [];
+      // B is col 1, H is col 7
+      for (let r = 3; r <= lastRow; r++) {
+        lines.push(gridData[r].slice(1, 8).join('\t'));
+      }
+      navigator.clipboard.writeText(lines.join('\n')).then(() => {
+        setStatus(`Copied B4:H (${lines.length} rows) as plain values! Ready to paste into Excel.`);
       });
     }
 
-    function copyB4ToD() {
-      if (!b4ToDRows.length) return setStatus('Click "Merge & Match" first.');
-      const tsv = b4ToDRows.map(r => r.join('\t')).join('\n');
-      navigator.clipboard.writeText(tsv).then(() => {
-        setStatus('Copied B4:D matched values! Paste directly into cell B4.');
+    // BUTTON 4: Copy L4:AA as plain values
+    function copyRangeL4toAA() {
+      const lastRow = getLastPopulatedRowIndex();
+      const lines = [];
+      // L is col 11, AA is col 26 (slice end 27)
+      for (let r = 3; r <= lastRow; r++) {
+        lines.push(gridData[r].slice(11, 27).join('\t'));
+      }
+      navigator.clipboard.writeText(lines.join('\n')).then(() => {
+        setStatus(`Copied L4:AA (${lines.length} rows) as plain values! Ready to paste into Excel.`);
       });
-    }
-
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;');
     }
 
     function setStatus(msg) {
       document.getElementById('statusMsg').textContent = msg;
     }
+
+    initHeaders();
+    renderVisibleRows();
+    document.getElementById('viewport').addEventListener('scroll', renderVisibleRows);
   </script>
 </body>
 </html>
