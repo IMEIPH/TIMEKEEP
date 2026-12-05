@@ -3,85 +3,80 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Masterlist Link Fetcher & Excel Table</title>
+  <title>2-Link Sheet Merger & Matcher</title>
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { margin: 0; padding: 20px; background: #f4f6f8; color: #1f2937; }
     h1 { font-size: 20px; margin: 0 0 12px; }
-    .card { background: #fff; border: 1px solid #d1d5db; border-radius: 8px; padding: 14px; margin-bottom: 14px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+    .card { background: #fff; border: 1px solid #d1d5db; border-radius: 8px; padding: 14px; }
     label { display: block; font-weight: 600; font-size: 13px; margin-bottom: 6px; }
     small { display: block; color: #6b7280; margin-bottom: 8px; font-size: 12px; }
     input[type="text"] { width: 100%; padding: 9px 10px; font-size: 13px; border: 1px solid #cbd5e1; border-radius: 5px; font-family: monospace; }
-    textarea { width: 100%; height: 120px; font-family: monospace; font-size: 12px; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px; resize: vertical; }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
     .toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
-    button { background: #107c41; color: #fff; border: none; padding: 9px 14px; border-radius: 5px; font-weight: 600; cursor: pointer; font-size: 13px; }
+    button { background: #107c41; color: #fff; border: none; padding: 9px 16px; border-radius: 5px; font-weight: 600; cursor: pointer; font-size: 13px; }
     button:hover { background: #0c6333; }
-    button.secondary { background: #2563eb; }
-    button.secondary:hover { background: #1d4ed8; }
+    button.primary { background: #2563eb; }
+    button.primary:hover { background: #1d4ed8; }
     .status { font-size: 13px; color: #065f46; font-weight: 500; }
-    .table-wrap { background: #fff; border: 1px solid #9ca3af; overflow: auto; max-height: 60vh; }
+    .table-wrap { background: #fff; border: 1px solid #9ca3af; overflow: auto; max-height: 62vh; }
     table { border-collapse: collapse; width: 100%; font-size: 12px; white-space: nowrap; }
     th, td { border: 1px solid #d1d5db; padding: 6px 10px; text-align: left; }
     th { background: #e5e7eb; position: sticky; top: 0; font-weight: 600; color: #111827; z-index: 1; }
     tr:nth-child(even) td { background: #f9fafb; }
     tr:hover td { background: #ecfdf5; }
-    .row-num { background: #f3f4f6 !important; color: #6b7280; text-align: center; width: 40px; user-select: none; }
+    .row-num { background: #f3f4f6 !important; color: #6b7280; text-align: center; width: 42px; user-select: none; }
   </style>
 </head>
 <body>
 
-  <h1>Masterlist Link Fetcher & Excel Table</h1>
-
-  <div class="card">
-    <label>1. Paste Google Sheets Link (Fetches MASTERLIST tab: A1:A & D1:F)</label>
-    <small>Make sure the Google Sheet is shared as <strong>Anyone with the link can view</strong> (or published to web).</small>
-    <input type="text" id="sheetUrl" placeholder="https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit..." />
-  </div>
+  <h1>2-Link Sheet Merger & Excel Grid</h1>
 
   <div class="grid-2">
-    <div class="card" style="margin-bottom:0;">
-      <label>2. Optional: Paste Lookup IDs (F4:F) to Match Against MASTERLIST Col A</label>
-      <small>Leave blank if you just want to view/copy all fetched MASTERLIST (A1:A and D1:F) rows. Hyphens are ignored (1234-56 = 123456).</small>
-      <textarea id="lookupInput" placeholder="Optional: paste IDs from F4:F here..."></textarea>
+    <div class="card">
+      <label>1. First Sheet Link (Extracts Values in F1:AA; Matches F4:F)</label>
+      <small>Array formulas are automatically converted to plain values. Shared as "Anyone with the link can view".</small>
+      <input type="text" id="link1" placeholder="https://docs.google.com/spreadsheets/d/.../edit?gid=..." />
     </div>
 
-    <div class="card" style="margin-bottom:0;">
-      <label>Fetched MASTERLIST Preview (A1:A & D1:F)</label>
-      <small>Shows all rows pulled from the MASTERLIST tab.</small>
-      <textarea id="fetchedPreview" readonly placeholder="Fetched MASTERLIST A1:A and D1:F will appear here..."></textarea>
+    <div class="card">
+      <label>2. Second Sheet Link (MASTERLIST Tab: A1:A & D1:F)</label>
+      <small>Matches Col A (ignoring "-") against First Sheet F4:F, and plots D1:F into B4:D.</small>
+      <input type="text" id="link2" placeholder="https://docs.google.com/spreadsheets/d/.../edit..." />
     </div>
   </div>
 
   <div class="toolbar">
-    <button class="secondary" onclick="fetchAndBuild()">Fetch Link & Build Table</button>
-    <button onclick="copyTableAsValues()">Copy Table as Values (Excel/Sheets)</button>
+    <button class="primary" onclick="mergeAndMatch()">Merge & Match</button>
+    <button onclick="copyAllValues()">Copy Full Grid as Values (B1...)</button>
+    <button onclick="copyB4ToD()">Copy B4:D Only as Values</button>
     <span class="status" id="statusMsg"></span>
   </div>
 
   <div class="table-wrap">
     <table id="excelTable">
-      <thead><tr><th>#</th><th>Table Will Appear Here</th></tr></thead>
+      <thead><tr><th>#</th><th>Merged Output Will Appear Here</th></tr></thead>
       <tbody></tbody>
     </table>
   </div>
 
   <script>
-    let currentRows = [];
+    let fullGridRows = [];
+    let b4ToDRows = [];
 
-    function extractSheetId(urlOrId) {
-      const trimmed = (urlOrId || '').trim();
-      const match = trimmed.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
-      if (match) return match[1];
-      if (/^[a-zA-Z0-9-_]{20,}$/.test(trimmed)) return trimmed;
-      return null;
+    function parseSheetUrl(rawUrl) {
+      const trimmed = (rawUrl || '').trim();
+      const idMatch = trimmed.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+      const sheetId = idMatch ? idMatch[1] : (/^[a-zA-Z0-9-_]{20,}$/.test(trimmed) ? trimmed : null);
+      const gidMatch = trimmed.match(/[?&#]gid=([0-9]+)/);
+      const gid = gidMatch ? gidMatch[1] : null;
+      return { sheetId, gid };
     }
 
-    function normalizeId(val) {
+    function normalizeKey(val) {
       return String(val || '').replace(/-/g, '').trim().toUpperCase();
     }
 
-    // Parses CSV properly including quoted cells with commas/newlines
     function parseCSV(text) {
       const rows = [];
       let row = [];
@@ -127,92 +122,106 @@
         row.push(cell);
         rows.push(row);
       }
-      return rows.filter(r => r.some(c => String(c).trim() !== ''));
+      return rows;
     }
 
-    async function fetchAndBuild() {
-      const urlInput = document.getElementById('sheetUrl').value;
-      const sheetId = extractSheetId(urlInput);
+    async function fetchSheetValues(sheetId, range, gid = null, sheetName = null) {
+      let url = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&range=${encodeURIComponent(range)}`;
+      if (sheetName) {
+        url += `&sheet=${encodeURIComponent(sheetName)}`;
+      } else if (gid) {
+        url += `&gid=${encodeURIComponent(gid)}`;
+      }
 
-      if (!sheetId) {
-        setStatus('Please paste a valid Google Sheets URL.');
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const text = await res.text();
+      if (text.includes('<!DOCTYPE html>') || text.includes('accounts.google.com')) {
+        throw new Error('Sheet is private or not shared as "Anyone with the link can view".');
+      }
+      return parseCSV(text);
+    }
+
+    async function mergeAndMatch() {
+      const s1 = parseSheetUrl(document.getElementById('link1').value);
+      const s2 = parseSheetUrl(document.getElementById('link2').value);
+
+      if (!s1.sheetId || !s2.sheetId) {
+        setStatus('Please paste valid Google Sheets links in both boxes.');
         return;
       }
 
-      setStatus('Fetching MASTERLIST tab...');
-
-      // Fetch A1:F from MASTERLIST tab so we have Col A (index 0) and Cols D, E, F (indices 3, 4, 5)
-      const csvUrl = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent('MASTERLIST')}&range=A1:F`;
+      setStatus('Fetching values from both links...');
 
       try {
-        const res = await fetch(csvUrl);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const csvText = await res.text();
+        // 1. Fetch F1:AA from first link (values only)
+        const raw1 = await fetchSheetValues(s1.sheetId, 'F1:AA', s1.gid, null);
 
-        if (csvText.includes('<!DOCTYPE html>') || csvText.includes('accounts.google.com')) {
-          setStatus('Access blocked: Make sure the sheet is shared as "Anyone with the link can view".');
-          return;
+        // 2. Fetch A1:F from MASTERLIST tab of second link (gives A1:A at index 0 and D1:F at indices 3, 4, 5)
+        const raw2 = await fetchSheetValues(s2.sheetId, 'A1:F', null, 'MASTERLIST');
+
+        // Build lookup map from Second Link: A1:A -> [D, E, F]
+        const masterMap = new Map();
+        raw2.forEach(r => {
+          const key = normalizeKey(r[0]);
+          if (key) {
+            masterMap.set(key, [
+              String(r[3] ?? '').trim(),
+              String(r[4] ?? '').trim(),
+              String(r[5] ?? '').trim()
+            ]);
+          }
+        });
+
+        // Normalize first sheet rows to 22 columns (F through AA)
+        const totalRows = Math.max(raw1.length, 4);
+        fullGridRows = [];
+        b4ToDRows = [];
+
+        for (let rIdx = 0; rIdx < totalRows; rIdx++) {
+          const srcRow = raw1[rIdx] || [];
+          const fToAa = Array.from({ length: 22 }, (_, cIdx) => String(srcRow[cIdx] ?? '').trim());
+
+          // Row index 3 is Row 4 in the sheet (F4:F -> index 0 of fToAa; plotted into B4:D)
+          if (rIdx >= 3) {
+            const lookupVal = fToAa[0]; // Column F of first sheet
+            const normKey = normalizeKey(lookupVal);
+            const matched = normKey ? (masterMap.get(normKey) || ['', '', '']) : ['', '', ''];
+            b4ToDRows.push(matched);
+            fullGridRows.push([...matched, ...fToAa]);
+          } else {
+            // Rows 1-3 (above B4:D): keep B1:D3 blank, keep F1:AA values in place
+            fullGridRows.push(['', '', '', ...fToAa]);
+          }
         }
 
-        const parsed = parseCSV(csvText);
-        // Extract A1:A (index 0) and D1:F (indices 3, 4, 5)
-        const masterRows = parsed.map(r => [
-          (r[0] || '').trim(),
-          (r[3] || '').trim(),
-          (r[4] || '').trim(),
-          (r[5] || '').trim()
-        ]);
-
-        document.getElementById('fetchedPreview').value = masterRows
-          .map(r => r.join('\t'))
-          .join('\n');
-
-        const lookupRaw = document.getElementById('lookupInput').value.trim();
-
-        if (!lookupRaw) {
-          // Display all MASTERLIST (A1:A and D1:F) directly in the table
-          currentRows = masterRows;
-          renderTable(['Col A', 'Col D', 'Col E', 'Col F'], currentRows);
-          setStatus(`Loaded ${currentRows.length} rows from MASTERLIST (A1:A & D1:F).`);
-        } else {
-          // Match lookup IDs (ignoring hyphens) against MASTERLIST Col A, returning D, E, F
-          const map = new Map();
-          masterRows.slice(1).forEach(r => {
-            const key = normalizeId(r[0]);
-            if (key) map.set(key, [r[1], r[2], r[3]]);
-          });
-
-          const lookupLines = lookupRaw
-            .replace(/\r\n/g, '\n')
-            .split('\n')
-            .map(line => line.split('\t')[0].trim());
-
-          currentRows = lookupLines.map(id => {
-            if (!id) return ['', '', '', ''];
-            const matched = map.get(normalizeId(id)) || ['Not Found', '', ''];
-            return [id, matched[0], matched[1], matched[2]];
-          });
-
-          renderTable(['Lookup ID', 'Col D', 'Col E', 'Col F'], currentRows);
-          setStatus(`Matched ${currentRows.length} rows against MASTERLIST.`);
-        }
+        renderExcelGrid(fullGridRows);
+        setStatus(`Done! Matched ${b4ToDRows.length} rows starting at B4:D.`);
       } catch (err) {
-        setStatus(`Could not fetch sheet (${err.message}). Check sharing permissions and tab name "MASTERLIST".`);
+        setStatus(`Error: ${err.message}`);
       }
     }
 
-    function renderTable(headers, rows) {
+    function renderExcelGrid(rows) {
       const table = document.getElementById('excelTable');
+      if (!rows.length) return;
+
+      // Columns start at B (index 1 -> B, C, D, then E? Wait: index 0..2 are B, C, D; index 3..24 are F..AA)
+      const headers = ['B', 'C', 'D'];
+      for (let i = 0; i < 22; i++) {
+        headers.push(colIndexToLetter(i + 5)); // 5 = F through 26 = AA
+      }
+
       let thead = '<tr><th class="row-num">#</th>';
       headers.forEach(h => {
-        thead += `<th>${escapeHtml(h)}</th>`;
+        thead += `<th>${h}</th>`;
       });
       thead += '</tr>';
 
       let tbody = '';
-      rows.forEach((r, idx) => {
+      rows.forEach((row, idx) => {
         tbody += `<tr><td class="row-num">${idx + 1}</td>`;
-        r.forEach(cell => {
+        row.forEach(cell => {
           tbody += `<td>${escapeHtml(cell)}</td>`;
         });
         tbody += '</tr>';
@@ -221,14 +230,28 @@
       table.innerHTML = `<thead>${thead}</thead><tbody>${tbody}</tbody>`;
     }
 
-    function copyTableAsValues() {
-      if (!currentRows.length) {
-        setStatus('Fetch and build the table first.');
-        return;
+    function colIndexToLetter(idx) {
+      let letter = '';
+      while (idx >= 0) {
+        letter = String.fromCharCode((idx % 26) + 65) + letter;
+        idx = Math.floor(idx / 26) - 1;
       }
-      const tsv = currentRows.map(r => r.join('\t')).join('\n');
+      return letter;
+    }
+
+    function copyAllValues() {
+      if (!fullGridRows.length) return setStatus('Click "Merge & Match" first.');
+      const tsv = fullGridRows.map(r => r.join('\t')).join('\n');
       navigator.clipboard.writeText(tsv).then(() => {
-        setStatus('Copied table as plain values! Paste directly into Excel or Google Sheets.');
+        setStatus('Copied full table as values! Paste starting at B1.');
+      });
+    }
+
+    function copyB4ToD() {
+      if (!b4ToDRows.length) return setStatus('Click "Merge & Match" first.');
+      const tsv = b4ToDRows.map(r => r.join('\t')).join('\n');
+      navigator.clipboard.writeText(tsv).then(() => {
+        setStatus('Copied B4:D matched values! Paste directly into cell B4.');
       });
     }
 
