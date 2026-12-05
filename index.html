@@ -171,4 +171,337 @@
     <button class="btn-4" id="btn4" onclick="copyRangeL4toAA()">4. Copy L4:AA (Values)</button>
   </div>
 
-  <div
+  <div class="progress-box">
+    <div class="progress-header">
+      <span class="badge badge-idle" id="stateBadge">READY</span>
+      <span class="status-text" id="statusMsg">30,019 rows × Columns A–AA prepared.</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progressBar"></div>
+    </div>
+  </div>
+
+  <div class="sheet-viewport" id="viewport">
+    <table id="excelTable">
+      <thead id="tableHead"></thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+
+  <script>
+    const TOTAL_ROWS = 30019;
+    const TOTAL_COLS = 27; // A (0) through AA (26)
+    const ROW_HEIGHT = 26;
+
+    let gridData = Array.from({ length: TOTAL_ROWS }, () => new Array(TOTAL_COLS).fill(''));
+
+    function setLoadingState(msg) {
+      const badge = document.getElementById('stateBadge');
+      const bar = document.getElementById('progressBar');
+      badge.className = 'badge badge-loading';
+      badge.textContent = 'LOADING...';
+      bar.className = 'progress-fill running';
+      document.getElementById('statusMsg').textContent = msg;
+      setButtonsDisabled(true);
+    }
+
+    function setCompleteState(msg) {
+      const badge = document.getElementById('stateBadge');
+      const bar = document.getElementById('progressBar');
+      badge.className = 'badge badge-complete';
+      badge.textContent = 'COMPLETE';
+      bar.className = 'progress-fill complete';
+      document.getElementById('statusMsg').textContent = msg;
+      setButtonsDisabled(false);
+    }
+
+    function setErrorState(msg) {
+      const badge = document.getElementById('stateBadge');
+      const bar = document.getElementById('progressBar');
+      badge.className = 'badge badge-error';
+      badge.textContent = 'ERROR';
+      bar.className = 'progress-fill error';
+      document.getElementById('statusMsg').textContent = msg;
+      setButtonsDisabled(false);
+    }
+
+    function setButtonsDisabled(disabled) {
+      ['btn1', 'btn2', 'btn3', 'btn4'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = disabled;
+      });
+    }
+
+    function colIndexToLetter(idx) {
+      let letter = '';
+      while (idx >= 0) {
+        letter = String.fromCharCode((idx % 26) + 65) + letter;
+        idx = Math.floor(idx / 26) - 1;
+      }
+      return letter;
+    }
+
+    function initHeaders() {
+      const thead = document.getElementById('tableHead');
+      let html = '<tr><th class="row-num">#</th>';
+      for (let c = 0; c < TOTAL_COLS; c++) {
+        html += `<th>${colIndexToLetter(c)}</th>`;
+      }
+      html += '</tr>';
+      thead.innerHTML = html;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function renderVisibleRows() {
+      const viewport = document.getElementById('viewport');
+      const tbody = document.getElementById('tableBody');
+      if (!viewport || !tbody) return;
+
+      const scrollTop = viewport.scrollTop;
+      const viewHeight = viewport.clientHeight || 600;
+
+      const buffer = 15;
+      const startRow = Math.max(0, Math.floor(scrollTop / ROW_HEIGHT) - buffer);
+      const endRow = Math.min(TOTAL_ROWS, Math.ceil((scrollTop + viewHeight) / ROW_HEIGHT) + buffer);
+
+      const topPad = startRow * ROW_HEIGHT;
+      const bottomPad = (TOTAL_ROWS - endRow) * ROW_HEIGHT;
+
+      let html = '';
+      if (topPad > 0) {
+        html += `<tr style="height:${topPad}px;"><td colspan="${TOTAL_COLS + 1}" style="border:none;padding:0;"></td></tr>`;
+      }
+
+      for (let r = startRow; r < endRow; r++) {
+        const rowArr = gridData[r];
+        html += `<tr><td class="row-num">${r + 1}</td>`;
+        for (let c = 0; c < TOTAL_COLS; c++) {
+          let cls = '';
+          if (r >= 3 && c >= 1 && c <= 3) cls = ' class="col-highlight-bd"';
+          else if (r >= 3 && c === 5) cls = ' class="col-highlight-f"';
+          html += `<td${cls} title="${escapeHtml(rowArr[c])}">${escapeHtml(rowArr[c])}</td>`;
+        }
+        html += '</tr>';
+      }
+
+      if (bottomPad > 0) {
+        html += `<tr style="height:${bottomPad}px;"><td colspan="${TOTAL_COLS + 1}" style="border:none;padding:0;"></td></tr>`;
+      }
+
+      tbody.innerHTML = html;
+    }
+
+    function parseSheetUrl(rawUrl) {
+      const trimmed = (rawUrl || '').trim();
+      const idMatch = trimmed.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+      const sheetId = idMatch ? idMatch[1] : (/^[a-zA-Z0-9-_]{20,}$/.test(trimmed) ? trimmed : null);
+      const gidMatch = trimmed.match(/[?&#]gid=([0-9]+)/);
+      const gid = gidMatch ? gidMatch[1] : null;
+      return { sheetId, gid };
+    }
+
+    function normalizeKey(val) {
+      return String(val || '').replace(/-/g, '').trim().toUpperCase();
+    }
+
+    function parseCSV(text) {
+      const rows = [];
+      let row = [];
+      let cell = '';
+      let inQuotes = false;
+
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+
+        if (inQuotes) {
+          if (ch === '"' && next === '"') {
+            cell += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            cell += ch;
+          }
+        } else {
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === ',') {
+            row.push(cell);
+            cell = '';
+          } else if (ch === '\r' && next === '\n') {
+            row.push(cell);
+            rows.push(row);
+            row = [];
+            cell = '';
+            i++;
+          } else if (ch === '\n' || ch === '\r') {
+            row.push(cell);
+            rows.push(row);
+            row = [];
+            cell = '';
+          } else {
+            cell += ch;
+          }
+        }
+      }
+      if (cell.length > 0 || row.length > 0) {
+        row.push(cell);
+        rows.push(row);
+      }
+      return rows;
+    }
+
+    async function fetchValuesCSV(sheetId, range, gid = null, sheetName = null) {
+      let url = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&range=${encodeURIComponent(range)}`;
+      if (sheetName) {
+        url += `&sheet=${encodeURIComponent(sheetName)}`;
+      } else if (gid) {
+        url += `&gid=${encodeURIComponent(gid)}`;
+      }
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const text = await res.text();
+      if (text.includes('<!DOCTYPE html>') || text.includes('accounts.google.com')) {
+        throw new Error('Sheet is not shared as "Anyone with the link can view".');
+      }
+      return parseCSV(text);
+    }
+
+    async function fetchFirstLink() {
+      const s1 = parseSheetUrl(document.getElementById('link1').value);
+      if (!s1.sheetId) {
+        setErrorState('Please paste a valid Link 1 URL first.');
+        return;
+      }
+
+      setLoadingState('Fetching A1:AA values from Link 1 ("SEND OFF DATA" tab)...');
+      try {
+        const rows = await fetchValuesCSV(s1.sheetId, 'A1:AA', null, 'SEND OFF DATA');
+        gridData = Array.from({ length: TOTAL_ROWS }, () => new Array(TOTAL_COLS).fill(''));
+
+        const limit = Math.min(rows.length, TOTAL_ROWS);
+        for (let r = 0; r < limit; r++) {
+          const src = rows[r] || [];
+          for (let c = 0; c < TOTAL_COLS; c++) {
+            gridData[r][c] = String(src[c] ?? '').trim();
+          }
+        }
+
+        renderVisibleRows();
+        setCompleteState(`Loaded ${limit} rows (A1:AA) from "SEND OFF DATA" into the 30,019-row sheet.`);
+      } catch (err) {
+        setErrorState(`Link 1 Error: ${err.message}`);
+      }
+    }
+
+    async function fetchSecondAndMatch() {
+      const s2 = parseSheetUrl(document.getElementById('link2').value);
+      if (!s2.sheetId) {
+        setErrorState('Please paste a valid Link 2 URL first.');
+        return;
+      }
+
+      setLoadingState('Fetching MASTERLIST values from Link 2 and matching F4:F...');
+      try {
+        const rows = await fetchValuesCSV(s2.sheetId, 'A1:F', null, 'MASTERLIST');
+
+        const masterMap = new Map();
+        for (let r = 0; r < rows.length; r++) {
+          const src = rows[r] || [];
+          const key = normalizeKey(src[0]);
+          if (key) {
+            masterMap.set(key, [
+              String(src[3] ?? '').trim(),
+              String(src[4] ?? '').trim(),
+              String(src[5] ?? '').trim()
+            ]);
+          }
+        }
+
+        let matchedCount = 0;
+        let nonEmptyF4Count = 0;
+
+        for (let r = 3; r < TOTAL_ROWS; r++) {
+          const fVal = gridData[r][5];
+          const normKey = normalizeKey(fVal);
+          if (normKey) nonEmptyF4Count++;
+
+          if (normKey && masterMap.has(normKey)) {
+            const vals = masterMap.get(normKey);
+            gridData[r][1] = vals[0];
+            gridData[r][2] = vals[1];
+            gridData[r][3] = vals[2];
+            matchedCount++;
+          } else {
+            gridData[r][1] = '';
+            gridData[r][2] = '';
+            gridData[r][3] = '';
+          }
+        }
+
+        renderVisibleRows();
+        setCompleteState(`Matched ${matchedCount} of ${nonEmptyF4Count} non-empty F4:F keys! Plotted D:F into B4:D.`);
+      } catch (err) {
+        setErrorState(`Link 2 Error: ${err.message}`);
+      }
+    }
+
+    function getLastPopulatedRowIndex() {
+      for (let r = TOTAL_ROWS - 1; r >= 3; r--) {
+        for (let c = 0; c < TOTAL_COLS; c++) {
+          if (gridData[r][c] !== '') return r;
+        }
+      }
+      return 3;
+    }
+
+    function copyRangeB4toH() {
+      setLoadingState('Copying B4:H values to clipboard...');
+      const lastRow = getLastPopulatedRowIndex();
+      const lines = [];
+      for (let r = 3; r <= lastRow; r++) {
+        lines.push(gridData[r].slice(1, 8).join('\t'));
+      }
+      navigator.clipboard.writeText(lines.join('\n')).then(() => {
+        setCompleteState(`Copied B4:H (${lines.length} rows) as plain values! Ready to paste into Excel.`);
+      }).catch(err => {
+        setErrorState(`Clipboard error: ${err.message}`);
+      });
+    }
+
+    function copyRangeL4toAA() {
+      setLoadingState('Copying L4:AA values to clipboard...');
+      const lastRow = getLastPopulatedRowIndex();
+      const lines = [];
+      for (let r = 3; r <= lastRow; r++) {
+        lines.push(gridData[r].slice(11, 27).join('\t'));
+      }
+      navigator.clipboard.writeText(lines.join('\n')).then(() => {
+        setCompleteState(`Copied L4:AA (${lines.length} rows) as plain values! Ready to paste into Excel.`);
+      }).catch(err => {
+        setErrorState(`Clipboard error: ${err.message}`);
+      });
+    }
+
+    function startGrid() {
+      initHeaders();
+      renderVisibleRows();
+      const vp = document.getElementById('viewport');
+      if (vp) vp.addEventListener('scroll', renderVisibleRows);
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', startGrid);
+    } else {
+      startGrid();
+    }
+  </script>
+</body>
+</html>
