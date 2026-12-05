@@ -309,4 +309,80 @@
         }
 
         let matchedCount = 0;
-        let nonEmptyF4Count =
+        let nonEmptyF4Count = 0;
+
+        for (let r = 3; r < TOTAL_ROWS; r++) {
+          const fVal = gridData[r][5];
+          const normKey = normalizeKey(fVal);
+          if (normKey) nonEmptyF4Count++;
+
+          if (normKey && masterMap.has(normKey)) {
+            const vals = masterMap.get(normKey);
+            gridData[r][1] = vals[0];
+            gridData[r][2] = vals[1];
+            gridData[r][3] = vals[2];
+            matchedCount++;
+          } else {
+            gridData[r][1] = '';
+            gridData[r][2] = '';
+            gridData[r][3] = '';
+          }
+        }
+
+        renderVisibleRows();
+        setStatus(`Matched ${matchedCount} of ${nonEmptyF4Count} non-empty F4:F keys! Plotted D:F into B4:D.`);
+      } catch (err) {
+        setStatus(`Link 2 Error: ${err.message}`);
+      }
+    }
+
+    function getLastPopulatedRowIndex() {
+      for (let r = TOTAL_ROWS - 1; r >= 3; r--) {
+        for (let c = 0; c < TOTAL_COLS; c++) {
+          if (gridData[r][c] !== '') return r;
+        }
+      }
+      return 3;
+    }
+
+    function copyRangeB4toH() {
+      const lastRow = getLastPopulatedRowIndex();
+      const lines = [];
+      for (let r = 3; r <= lastRow; r++) {
+        lines.push(gridData[r].slice(1, 8).join('\t'));
+      }
+      navigator.clipboard.writeText(lines.join('\n')).then(() => {
+        setStatus(`Copied B4:H (${lines.length} rows) as plain values! Ready to paste into Excel.`);
+      });
+    }
+
+    function copyRangeL4toAA() {
+      const lastRow = getLastPopulatedRowIndex();
+      const lines = [];
+      for (let r = 3; r <= lastRow; r++) {
+        lines.push(gridData[r].slice(11, 27).join('\t'));
+      }
+      navigator.clipboard.writeText(lines.join('\n')).then(() => {
+        setStatus(`Copied L4:AA (${lines.length} rows) as plain values! Ready to paste into Excel.`);
+      });
+    }
+
+    function setStatus(msg) {
+      document.getElementById('statusMsg').textContent = msg;
+    }
+
+    function startGrid() {
+      initHeaders();
+      renderVisibleRows();
+      const vp = document.getElementById('viewport');
+      if (vp) vp.addEventListener('scroll', renderVisibleRows);
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', startGrid);
+    } else {
+      startGrid();
+    }
+  </script>
+</body>
+</html>
